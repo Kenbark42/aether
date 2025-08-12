@@ -23,7 +23,9 @@ $(BUILD_DIR):
 ebpf: $(BUILD_DIR)
 	@echo "Building eBPF programs..."
 	@mkdir -p $(BUILD_DIR)/ebpf
-	# Add eBPF compilation commands here
+	$(MAKE) -C $(EBPF_DIR)
+	cp $(EBPF_DIR)/*.bpf.o $(BUILD_DIR)/ebpf/
+	cp $(EBPF_DIR)/process_monitor $(BUILD_DIR)/ebpf/
 
 # Daemon target
 .PHONY: daemon
