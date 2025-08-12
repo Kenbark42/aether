@@ -24,15 +24,15 @@ ebpf: $(BUILD_DIR)
 	@echo "Building eBPF programs..."
 	@mkdir -p $(BUILD_DIR)/ebpf
 	$(MAKE) -C $(EBPF_DIR)
-	cp $(EBPF_DIR)/*.bpf.o $(BUILD_DIR)/ebpf/
-	cp $(EBPF_DIR)/process_monitor $(BUILD_DIR)/ebpf/
+	-cp $(EBPF_DIR)/*.bpf.o $(BUILD_DIR)/ebpf/ 2>/dev/null || true
+	cp $(EBPF_DIR)/process_monitor_simple $(BUILD_DIR)/ebpf/ || true
 
 # Daemon target
 .PHONY: daemon
 daemon: $(BUILD_DIR)
 	@echo "Building aetherd..."
 	@mkdir -p $(BUILD_DIR)/daemon
-	# Add aetherd compilation commands here
+	go build -o $(BUILD_DIR)/daemon/aetherd ./src/daemon
 
 # CLI tools
 .PHONY: cli

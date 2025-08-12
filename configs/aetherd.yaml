@@ -1,0 +1,38 @@
+# Aether Daemon Configuration
+
+daemon:
+  log_level: info
+  telemetry_buffer_size: 16MB
+  state_dir: /var/lib/aether
+  pid_file: /var/run/aetherd.pid
+  worker_threads: 4
+  sample_interval: 1s
+
+ai:
+  model_path: /opt/aether/models/llama-7b.gguf
+  inference_threads: 4
+  context_size: 4096
+  temperature: 0.7
+  max_tokens: 256
+  batch_size: 1
+
+policy:
+  enable_scheduler_hints: true
+  enable_memory_advice: true
+  enable_io_optimization: true
+  safety_mode: conservative  # conservative, balanced, aggressive
+  max_changes_per_minute: 10
+
+telemetry:
+  process_monitoring: true
+  io_monitoring: false
+  network_monitoring: false
+  memory_monitoring: true
+  ebpf_programs:
+    - process_monitor_simple
+
+api:
+  enabled: true
+  listen_addr: "127.0.0.1:9090"
+  # tls_cert: /etc/aether/cert.pem
+  # tls_key: /etc/aether/key.pem
