@@ -1,0 +1,44 @@
+# Build artifacts
+build/
+*.o
+*.so
+*.a
+*.ko
+
+# AI model files
+models/
+*.bin
+*.gguf
+*.safetensors
+
+# eBPF compiled files
+*.bpf.o
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Logs and data
+logs/
+*.log
+data/
+telemetry/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Development
+.cache/
+.local/
+tmp/
