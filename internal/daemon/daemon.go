@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/Kenbark42/aether/internal/analysis"
 	"github.com/Kenbark42/aether/internal/api"
@@ -96,6 +97,15 @@ func (d *Daemon) Run(ctx context.Context) error {
 		defer d.wg.Done()
 		d.analyzer.Run(ctx, telemetryEvents, analysisResults, inferenceRequests)
 	}()
+	
+	// Forward metrics to API server if available
+	if d.apiServer != nil {
+		d.wg.Add(1)
+		go func() {
+			defer d.wg.Done()
+			d.forwardMetrics(ctx)
+		}()
+	}
 
 	// Start inference service
 	d.wg.Add(1)
@@ -149,8 +159,13 @@ func (d *Daemon) GetStatus() interface{} {
 		Version:    "0.1.0",
 		Running:    true,
 		Components: d.getComponentStatus(),
-		Metrics:    d.getMetrics(),
+		Metrics:    d.GetMetrics(),
 	}
+}
+
+// GetInferenceService returns the inference service (for API access)
+func (d *Daemon) GetInferenceService() interface{} {
+	return d.inferrer
 }
 
 // Status represents the daemon status
@@ -194,11 +209,115 @@ func (d *Daemon) getComponentStatus() map[string]ComponentStatus {
 	}
 }
 
-func (d *Daemon) getMetrics() map[string]interface{} {
-	// TODO: Implement metric collection
-	return map[string]interface{}{
+// GetMetrics returns daemon metrics
+func (d *Daemon) GetMetrics() map[string]interface{} {
+	metrics := map[string]interface{}{
 		"events_processed": 0,
 		"decisions_made":   0,
 		"actions_taken":    0,
+	}
+	
+	// Get collector stats
+	if d.collector != nil {
+		stats := d.collector.GetStats()
+		if eventCount, ok := stats["events_processed"]; ok {
+			metrics["events_processed"] = eventCount
+		}
+		
+		// Get comprehensive system metrics
+		systemMetrics := d.collector.GetSystemMetrics()
+		if systemMetrics != nil {
+			metrics["system_metrics"] = systemMetrics
+		}
+	}
+	
+	return metrics
+}
+
+// UpdateSettings updates daemon configuration
+func (d *Daemon) UpdateSettings(settings map[string]interface{}) error {
+	// For now, just log the request
+	log.Info().Interface("settings", settings).Msg("Settings update requested")
+	// TODO: Implement actual setting updates
+	return nil
+}
+
+// forwardMetrics forwards metrics to the API server
+func (d *Daemon) forwardMetrics(ctx context.Context) {
+	apiServer := d.apiServer
+	
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+	
+	lastEventCount := int64(0)
+	
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			// Get current stats from collector
+			if d.collector != nil {
+				stats := d.collector.GetStats()
+				
+				// Update event count
+				if eventCount, ok := stats["events_processed"].(int64); ok {
+					if eventCount != lastEventCount {
+						apiServer.UpdateMetrics("event", map[string]interface{}{
+							"count": eventCount,
+						})
+						lastEventCount = eventCount
+					}
+				}
+				
+				// Update memory metrics
+				if memStats, ok := stats["memory"].(map[string]interface{}); ok {
+					apiServer.UpdateMetrics("memory", memStats)
+				}
+			}
+			
+			// Get AI stats from inference service  
+			if d.inferrer != nil {
+				aiStats := d.inferrer.GetStats()
+				if reqCount, ok := aiStats["total_requests"].(int64); ok {
+					if reqCount > 0 {
+						apiServer.UpdateMetrics("ai_request", map[string]interface{}{
+							"count": reqCount,
+						})
+					}
+				}
+				if respCount, ok := aiStats["total_responses"].(int64); ok {
+					if respCount > 0 {
+						apiServer.UpdateMetrics("ai_response", map[string]interface{}{
+							"count": respCount,
+							"decision": "maintain",
+							"response_time": aiStats["average_response_time"],
+						})
+					}
+				}
+				
+				// Send latest interactions
+				if d.inferrer != nil {
+					interactions := d.inferrer.GetInteractions()
+					if len(interactions) > 0 {
+						// Send the latest interaction
+						latest := interactions[len(interactions)-1]
+						apiServer.UpdateMetrics("ai_interaction", map[string]interface{}{
+							"timestamp":    latest.Timestamp,
+							"request_id":   latest.RequestID,
+							"context":      latest.Context,
+							"query":        latest.Query,
+							"input_data":   latest.InputData,
+							"response":     latest.Response,
+							"decision":     latest.Decision,
+							"response_time_seconds": latest.ResponseTime,
+							"tokens_used":  latest.TokensUsed,
+							"success":      latest.Success,
+							"error":        latest.Error,
+						})
+					}
+				}
+			}
+		}
 	}
 }

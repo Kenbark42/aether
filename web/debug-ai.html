@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Debug</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 p-4">
+    <h1 class="text-2xl mb-4">AI Integration Debug</h1>
+    
+    <div class="bg-gray-800 p-4 rounded mb-4">
+        <h2 class="text-lg mb-2">Step 1: Check API</h2>
+        <button onclick="checkAPI()" class="bg-blue-600 px-4 py-2 rounded">Test API</button>
+        <pre id="api-result" class="mt-2 text-xs"></pre>
+    </div>
+    
+    <div class="bg-gray-800 p-4 rounded mb-4">
+        <h2 class="text-lg mb-2">Step 2: Check Data Processing</h2>
+        <button onclick="checkProcessing()" class="bg-blue-600 px-4 py-2 rounded">Process Data</button>
+        <pre id="process-result" class="mt-2 text-xs"></pre>
+    </div>
+    
+    <div class="bg-gray-800 p-4 rounded">
+        <h2 class="text-lg mb-2">Step 3: Check Display</h2>
+        <button onclick="checkDisplay()" class="bg-blue-600 px-4 py-2 rounded">Test Display</button>
+        <div id="display-result" class="mt-2"></div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://127.0.0.1:9090/api/v1';
+        
+        async function checkAPI() {
+            const result = document.getElementById('api-result');
+            try {
+                const response = await fetch(`${API_BASE}/ai/interactions`);
+                const data = await response.json();
+                result.textContent = JSON.stringify({
+                    status: response.status,
+                    count: data.count,
+                    hasInteractions: data.interactions && data.interactions.length > 0,
+                    latestTimestamp: data.interactions?.[data.interactions.length - 1]?.timestamp,
+                    latestMemory: data.interactions?.[data.interactions.length - 1]?.input_data?.memory?.MemUsedPercent
+                }, null, 2);
+            } catch (error) {
+                result.textContent = 'Error: ' + error.message;
+            }
+        }
+        
+        async function checkProcessing() {
+            const result = document.getElementById('process-result');
+            try {
+                const response = await fetch(`${API_BASE}/ai/interactions`);
+                const data = await response.json();
+                
+                if (!data.interactions || data.interactions.length === 0) {
+                    result.textContent = 'No interactions found';
+                    return;
+                }
+                
+                // Process like app.js does
+                const recentInteractions = data.interactions.slice(-5);
+                const processed = recentInteractions.map(interaction => ({
+                    timestamp: interaction.timestamp,
+                    hasInputData: !!interaction.input_data,
+                    hasCPU: !!interaction.input_data?.cpu,
+                    hasMemory: !!interaction.input_data?.memory,
+                    cpu: interaction.input_data?.cpu?.usage_percent,
+                    memory: interaction.input_data?.memory?.MemUsedPercent,
+                    decision: interaction.decision,
+                    responseLength: interaction.response?.length || 0
+                }));
+                
+                result.textContent = JSON.stringify(processed, null, 2);
+            } catch (error) {
+                result.textContent = 'Error: ' + error.message;
+            }
+        }
+        
+        async function checkDisplay() {
+            const result = document.getElementById('display-result');
+            try {
+                const response = await fetch(`${API_BASE}/ai/interactions`);
+                const data = await response.json();
+                
+                if (!data.interactions || data.interactions.length === 0) {
+                    result.innerHTML = '<p class="text-red-400">No interactions found</p>';
+                    return;
+                }
+                
+                // Display like the dashboard should
+                const recentInteractions = data.interactions.slice(-3);
+                const html = recentInteractions.reverse().map(item => {
+                    const cpu = item.input_data?.cpu?.usage_percent || 0;
+                    const memory = item.input_data?.memory?.MemUsedPercent || 0;
+                    const severity = (cpu > 90 || memory > 90) ? 'critical' :
+                                   (cpu > 70 || memory > 70) ? 'warning' : 'info';
+                    const colors = {
+                        'critical': 'bg-red-900',
+                        'warning': 'bg-yellow-900',
+                        'info': 'bg-blue-900'
+                    };
+                    
+                    return `
+                        <div class="${colors[severity]} p-3 rounded mb-2">
+                            <div class="text-sm">
+                                <strong>${severity.toUpperCase()}</strong> - ${new Date(item.timestamp).toLocaleTimeString()}
+                            </div>
+                            <div class="text-xs mt-1">
+                                CPU: ${cpu?.toFixed(1) || 'N/A'}% | 
+                                Memory: ${memory?.toFixed(1) || 'N/A'}% | 
+                                Decision: ${item.decision}
+                            </div>
+                            <div class="text-xs mt-1 text-gray-300">
+                                ${(item.response || '').substring(0, 100)}...
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                result.innerHTML = html || '<p class="text-yellow-400">No valid interactions to display</p>';
+            } catch (error) {
+                result.innerHTML = '<p class="text-red-400">Error: ' + error.message + '</p>';
+            }
+        }
+    </script>
+</body>
+</html>

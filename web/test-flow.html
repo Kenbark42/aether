@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Flow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 p-4">
+    <h1 class="text-2xl mb-4">Test Complete Flow</h1>
+    
+    <div class="bg-gray-800 p-4 rounded mb-4">
+        <h2 class="text-lg mb-2">AI Feedback Panel (like main dashboard)</h2>
+        <div id="ai-feedback" class="mt-2"></div>
+    </div>
+    
+    <div class="bg-gray-800 p-4 rounded">
+        <h2 class="text-lg mb-2">Console Log</h2>
+        <pre id="console" class="text-xs text-green-400"></pre>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://127.0.0.1:9090/api/v1';
+        let aiHistory = [];
+        
+        function log(msg) {
+            const console = document.getElementById('console');
+            console.textContent += msg + '\n';
+        }
+        
+        function formatTimeAgo(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const seconds = Math.floor((now - date) / 1000);
+            
+            if (seconds < 60) return 'just now';
+            if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+            if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+            return `${Math.floor(seconds / 86400)}d ago`;
+        }
+        
+        function determineAISeverity(interaction) {
+            const cpu = interaction.input_data?.cpu?.usage_percent || 0;
+            const memory = interaction.input_data?.memory?.MemUsedPercent || 0;
+            
+            if (cpu > 90 || memory > 90) return 'critical';
+            if (cpu > 70 || memory > 70) return 'warning';
+            if (cpu > 50 || memory > 50) return 'medium';
+            return 'info';
+        }
+        
+        function updateAIFeedback(responses) {
+            const container = document.getElementById('ai-feedback');
+            if (!container) {
+                log('ERROR: No ai-feedback container');
+                return;
+            }
+            
+            log(`Updating AI feedback with ${responses.length} responses`);
+            
+            // Add new responses to history
+            responses.forEach(response => {
+                if (!aiHistory.find(r => r.timestamp === response.timestamp)) {
+                    aiHistory.unshift(response);
+                }
+            });
+            
+            // Keep only last 50 entries
+            aiHistory = aiHistory.slice(0, 50);
+            
+            // Clear and rebuild display
+            container.innerHTML = '';
+            
+            if (aiHistory.length === 0) {
+                container.innerHTML = '<p>No AI analysis yet.</p>';
+                return;
+            }
+            
+            aiHistory.forEach(item => {
+                const div = document.createElement('div');
+                const severity = item.severity || 'info';
+                const severityColors = {
+                    'critical': 'bg-red-900 border-red-700',
+                    'warning': 'bg-yellow-900 border-yellow-700',
+                    'medium': 'bg-yellow-900 border-yellow-700',
+                    'info': 'bg-blue-900 border-blue-700'
+                };
+                
+                div.className = `${severityColors[severity] || 'bg-gray-700 border-gray-600'} border rounded p-3 mb-2`;
+                
+                const timestamp = item.timestamp ? formatTimeAgo(item.timestamp) : 'Unknown time';
+                let message = item.response || 'System analysis in progress...';
+                
+                // Truncate long responses
+                if (message.length > 200) {
+                    message = message.substring(0, 200) + '...';
+                }
+                
+                div.innerHTML = `
+                    <div class="flex items-start justify-between mb-2">
+                        <div class="flex items-center">
+                            <span class="text-xs font-semibold uppercase tracking-wider mr-2">${severity}</span>
+                            <span class="text-xs text-gray-400">${timestamp}</span>
+                        </div>
+                        <span class="text-xs px-2 py-1 bg-gray-800 rounded">${item.decision || 'maintain'}</span>
+                    </div>
+                    <p class="text-sm mb-2">${message}</p>
+                    ${item.metrics ? `
+                        <div class="mt-2 grid grid-cols-3 gap-2 text-xs">
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">CPU:</span>
+                                <span>${item.metrics.cpu}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Memory:</span>
+                                <span>${item.metrics.memory}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Time:</span>
+                                <span>${item.metrics.response_time}</span>
+                            </div>
+                        </div>
+                    ` : ''}
+                `;
+                container.appendChild(div);
+            });
+            
+            log(`Display updated with ${aiHistory.length} items`);
+        }
+        
+        async function testFlow() {
+            log('Starting test flow...');
+            
+            try {
+                // Fetch AI interactions
+                log('Fetching AI interactions...');
+                const response = await fetch(`${API_BASE}/ai/interactions`);
+                const aiData = await response.json();
+                
+                log(`Got ${aiData.count} interactions`);
+                
+                if (aiData && aiData.interactions && aiData.interactions.length > 0) {
+                    log('Processing interactions...');
+                    
+                    // Take last 20 interactions for display
+                    const recentInteractions = aiData.interactions.slice(-20);
+                    log(`Using ${recentInteractions.length} recent interactions`);
+                    
+                    // Transform interactions to feedback format
+                    const aiResponses = recentInteractions.map(interaction => ({
+                        timestamp: interaction.timestamp,
+                        severity: determineAISeverity(interaction),
+                        response: interaction.response || 'System monitoring active',
+                        analysis: interaction.response || 'Analyzing system metrics...',
+                        decision: interaction.decision || 'maintain',
+                        context: interaction.context,
+                        query: interaction.query,
+                        metrics: {
+                            cpu: (interaction.input_data?.cpu?.usage_percent || 0).toFixed(1) + '%',
+                            memory: (interaction.input_data?.memory?.MemUsedPercent || 0).toFixed(1) + '%',
+                            response_time: (interaction.response_time_seconds || 0).toFixed(2) + 's'
+                        }
+                    }));
+                    
+                    log(`Transformed ${aiResponses.length} responses`);
+                    updateAIFeedback(aiResponses);
+                } else {
+                    log('No AI interactions found');
+                }
+            } catch (error) {
+                log('ERROR: ' + error.message);
+                console.error(error);
+            }
+        }
+        
+        // Run test
+        testFlow();
+    </script>
+</body>
+</html>

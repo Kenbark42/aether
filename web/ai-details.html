@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aether AI Analysis Details</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100">
+    <div class="min-h-screen p-4">
+        <!-- Header -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-6">
+            <h1 class="text-3xl font-bold text-blue-400 mb-2">Aether AI Analysis Details</h1>
+            <p class="text-gray-400">Deep dive into AI decision-making and system analysis</p>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-gray-800 rounded-lg p-4">
+                <div class="text-gray-400 text-sm mb-1">Total Analyses</div>
+                <div id="total-analyses" class="text-3xl font-bold text-blue-400">--</div>
+                <div id="success-rate" class="text-xs text-gray-500 mt-1">-- success rate</div>
+            </div>
+            <div class="bg-gray-800 rounded-lg p-4">
+                <div class="text-gray-400 text-sm mb-1">Avg Response Time</div>
+                <div id="avg-response" class="text-3xl font-bold text-green-400">--</div>
+                <div class="text-xs text-gray-500 mt-1">seconds</div>
+            </div>
+            <div class="bg-gray-800 rounded-lg p-4">
+                <div class="text-gray-400 text-sm mb-1">Current Decision</div>
+                <div id="current-decision" class="text-2xl font-bold text-yellow-400">--</div>
+                <div id="decision-time" class="text-xs text-gray-500 mt-1">--</div>
+            </div>
+            <div class="bg-gray-800 rounded-lg p-4">
+                <div class="text-gray-400 text-sm mb-1">Memory Status</div>
+                <div id="memory-status" class="text-3xl font-bold text-purple-400">--</div>
+                <div id="memory-recommendation" class="text-xs text-gray-500 mt-1">--</div>
+            </div>
+        </div>
+
+        <!-- Latest AI Interaction Detail -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-6">
+            <h2 class="text-xl font-bold text-green-400 mb-4">Latest AI Interaction</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <div class="text-sm text-gray-400 mb-1">Request ID</div>
+                    <div id="request-id" class="font-mono text-sm">--</div>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-400 mb-1">Context</div>
+                    <div id="context" class="font-mono text-sm">--</div>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-400 mb-1">Query</div>
+                    <div id="query" class="text-sm">--</div>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-400 mb-1">Response Time</div>
+                    <div id="response-time" class="text-sm">--</div>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <div class="text-sm text-gray-400 mb-2">AI Response</div>
+                <div id="ai-response" class="bg-gray-900 rounded p-4 text-sm overflow-auto max-h-96 markdown-content">
+                    --
+                </div>
+            </div>
+        </div>
+
+        <!-- Interaction History -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-6">
+            <h2 class="text-xl font-bold text-yellow-400 mb-4">Interaction History</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-700">
+                            <th class="text-left py-2">Time</th>
+                            <th class="text-left py-2">Context</th>
+                            <th class="text-left py-2">Decision</th>
+                            <th class="text-left py-2">Response Time</th>
+                            <th class="text-left py-2">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="interaction-history">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- System Metrics -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div class="bg-gray-800 rounded-lg p-6">
+                <h2 class="text-xl font-bold text-blue-400 mb-4">Memory Details</h2>
+                <div id="memory-details" class="space-y-2">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+            <div class="bg-gray-800 rounded-lg p-6">
+                <h2 class="text-xl font-bold text-purple-400 mb-4">CPU Metrics</h2>
+                <div id="cpu-details" class="space-y-2">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Raw Data Viewer -->
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h2 class="text-xl font-bold text-cyan-400 mb-4">Raw Data Viewer</h2>
+            <div class="flex space-x-4 mb-4">
+                <button onclick="loadRawData('status')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded">System Status</button>
+                <button onclick="loadRawData('ai/stats')" class="px-4 py-2 bg-green-600 hover:bg-green-700 rounded">AI Stats</button>
+                <button onclick="loadRawData('ai/interactions')" class="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 rounded">Interactions</button>
+                <button onclick="loadRawData('system')" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded">System Metrics</button>
+            </div>
+            <pre id="raw-data" class="bg-gray-900 rounded p-4 text-xs overflow-auto max-h-96">
+Select a data source above to view raw JSON
+            </pre>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:9090/api/v1';
+        
+        // Format time ago
+        function timeAgo(timestamp) {
+            const date = new Date(timestamp);
+            const seconds = Math.floor((new Date() - date) / 1000);
+            
+            if (seconds < 60) return `${seconds}s ago`;
+            if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+            if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+            return `${Math.floor(seconds / 86400)}d ago`;
+        }
+        
+        // Load raw data
+        async function loadRawData(endpoint) {
+            try {
+                const response = await fetch(`${API_URL}/${endpoint}`);
+                const data = await response.json();
+                document.getElementById('raw-data').textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                document.getElementById('raw-data').textContent = `Error: ${error.message}`;
+            }
+        }
+        
+        // Update all displays
+        async function updateDisplays() {
+            try {
+                // Load AI stats
+                const aiStatsResponse = await fetch(`${API_URL}/ai/stats`);
+                const aiStats = await aiStatsResponse.json();
+                
+                // Load system metrics
+                const systemResponse = await fetch(`${API_URL}/system`);
+                const systemData = await systemResponse.json();
+                
+                // Load interactions
+                const interactionsResponse = await fetch(`${API_URL}/ai/interactions`);
+                const interactionsData = await interactionsResponse.json();
+                
+                // Update stats overview
+                document.getElementById('total-analyses').textContent = aiStats.total_requests || 0;
+                const successRate = aiStats.total_requests > 0 
+                    ? ((aiStats.successful / aiStats.total_requests) * 100).toFixed(1) 
+                    : 0;
+                document.getElementById('success-rate').textContent = `${successRate}% success rate`;
+                
+                document.getElementById('avg-response').textContent = 
+                    (aiStats.avg_response_time || 0).toFixed(2);
+                
+                // Current decision
+                const lastDecision = aiStats.decision_history?.[aiStats.decision_history.length - 1];
+                if (lastDecision) {
+                    document.getElementById('current-decision').textContent = 
+                        lastDecision.decision || 'UNKNOWN';
+                    document.getElementById('decision-time').textContent = 
+                        timeAgo(aiStats.last_request_time);
+                }
+                
+                // Memory status
+                const memPercent = systemData.memory?.current_percent || 0;
+                document.getElementById('memory-status').textContent = `${memPercent.toFixed(1)}%`;
+                document.getElementById('memory-recommendation').textContent = 
+                    memPercent < 50 ? 'Healthy' : 
+                    memPercent < 80 ? 'Monitor' : 'Action needed';
+                
+                // Latest interaction
+                const latestInteraction = interactionsData.interactions?.[interactionsData.interactions.length - 1];
+                if (latestInteraction) {
+                    document.getElementById('request-id').textContent = 
+                        latestInteraction.request_id || '--';
+                    document.getElementById('context').textContent = 
+                        latestInteraction.context || '--';
+                    document.getElementById('query').textContent = 
+                        latestInteraction.query || '--';
+                    document.getElementById('response-time').textContent = 
+                        `${(latestInteraction.response_time_seconds || 0).toFixed(2)}s`;
+                    
+                    // Render markdown response
+                    const responseHtml = marked.parse(latestInteraction.response || 'No response');
+                    document.getElementById('ai-response').innerHTML = responseHtml;
+                }
+                
+                // Interaction history
+                const historyElement = document.getElementById('interaction-history');
+                historyElement.innerHTML = '';
+                
+                const recentInteractions = (interactionsData.interactions || []).slice(-10).reverse();
+                recentInteractions.forEach(interaction => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-gray-700';
+                    row.innerHTML = `
+                        <td class="py-2">${timeAgo(interaction.timestamp)}</td>
+                        <td class="py-2">${interaction.context || '--'}</td>
+                        <td class="py-2">
+                            <span class="px-2 py-1 rounded text-xs ${
+                                interaction.decision === 'maintain' ? 'bg-green-900 text-green-300' :
+                                interaction.decision === 'optimize' ? 'bg-yellow-900 text-yellow-300' :
+                                'bg-gray-700 text-gray-300'
+                            }">
+                                ${interaction.decision || '--'}
+                            </span>
+                        </td>
+                        <td class="py-2">${(interaction.response_time_seconds || 0).toFixed(2)}s</td>
+                        <td class="py-2">
+                            <span class="px-2 py-1 rounded text-xs ${
+                                interaction.success ? 'bg-green-900 text-green-300' : 'bg-red-900 text-red-300'
+                            }">
+                                ${interaction.success ? 'Success' : 'Failed'}
+                            </span>
+                        </td>
+                    `;
+                    historyElement.appendChild(row);
+                });
+                
+                // Memory details
+                const memDetails = document.getElementById('memory-details');
+                if (systemData.memory?.details) {
+                    const details = systemData.memory.details;
+                    memDetails.innerHTML = `
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Total</span>
+                            <span>${(details.MemTotal_MB || 0).toLocaleString()} MB</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Free</span>
+                            <span>${(details.MemFree_MB || 0).toLocaleString()} MB</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Available</span>
+                            <span>${(details.MemAvailable_MB || 0).toLocaleString()} MB</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Cached</span>
+                            <span>${(details.Cached_MB || 0).toLocaleString()} MB</span>
+                        </div>
+                    `;
+                }
+                
+                // CPU details
+                const cpuDetails = document.getElementById('cpu-details');
+                if (systemData.cpu) {
+                    cpuDetails.innerHTML = `
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Usage</span>
+                            <span>${(systemData.cpu.usage_percent || 0).toFixed(1)}%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">User</span>
+                            <span>${systemData.cpu.user || 0}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">System</span>
+                            <span>${systemData.cpu.system || 0}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Idle</span>
+                            <span>${systemData.cpu.idle || 0}</span>
+                        </div>
+                    `;
+                }
+                
+            } catch (error) {
+                console.error('Error updating displays:', error);
+            }
+        }
+        
+        // Update every 5 seconds
+        updateDisplays();
+        setInterval(updateDisplays, 5000);
+        
+        // Add CSS for markdown content
+        const style = document.createElement('style');
+        style.textContent = `
+            .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+                margin-top: 1rem;
+                margin-bottom: 0.5rem;
+                font-weight: bold;
+            }
+            .markdown-content h1 { font-size: 1.5rem; }
+            .markdown-content h2 { font-size: 1.25rem; }
+            .markdown-content h3 { font-size: 1.1rem; }
+            .markdown-content p { margin-bottom: 0.5rem; }
+            .markdown-content ul, .markdown-content ol {
+                margin-left: 1.5rem;
+                margin-bottom: 0.5rem;
+            }
+            .markdown-content table {
+                width: 100%;
+                border-collapse: collapse;
+                margin: 1rem 0;
+            }
+            .markdown-content th, .markdown-content td {
+                border: 1px solid #4b5563;
+                padding: 0.5rem;
+                text-align: left;
+            }
+            .markdown-content th {
+                background-color: #374151;
+                font-weight: bold;
+            }
+            .markdown-content code {
+                background-color: #1f2937;
+                padding: 0.125rem 0.25rem;
+                border-radius: 0.25rem;
+                font-family: monospace;
+            }
+            .markdown-content pre {
+                background-color: #1f2937;
+                padding: 1rem;
+                border-radius: 0.5rem;
+                overflow-x: auto;
+            }
+            .markdown-content blockquote {
+                border-left: 4px solid #60a5fa;
+                padding-left: 1rem;
+                margin: 1rem 0;
+                color: #9ca3af;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

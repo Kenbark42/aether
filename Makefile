@@ -39,7 +39,7 @@ daemon: $(BUILD_DIR)
 cli: $(BUILD_DIR)
 	@echo "Building CLI tools..."
 	@mkdir -p $(BUILD_DIR)/cli
-	# Add CLI compilation commands here
+	go build -o $(BUILD_DIR)/cli/aetherctl ./src/cli/aetherctl
 
 # All targets
 .PHONY: all

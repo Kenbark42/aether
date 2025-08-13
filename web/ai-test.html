@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Feedback Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 p-4">
+    <h1 class="text-2xl mb-4">AI Feedback Test</h1>
+    
+    <div class="bg-gray-800 p-4 rounded mb-4">
+        <h2 class="text-lg mb-2">Latest AI Analysis</h2>
+        <div id="ai-latest"></div>
+    </div>
+    
+    <div class="bg-gray-800 p-4 rounded">
+        <h2 class="text-lg mb-2">Recent AI Interactions</h2>
+        <div id="ai-list"></div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://127.0.0.1:9090/api/v1';
+        
+        async function fetchAIData() {
+            try {
+                const response = await fetch(`${API_BASE}/ai/interactions`);
+                const data = await response.json();
+                
+                if (data.interactions && data.interactions.length > 0) {
+                    // Show latest
+                    const latest = data.interactions[data.interactions.length - 1];
+                    document.getElementById('ai-latest').innerHTML = `
+                        <div class="space-y-2">
+                            <div><strong>Timestamp:</strong> ${new Date(latest.timestamp).toLocaleString()}</div>
+                            <div><strong>Decision:</strong> <span class="text-yellow-400">${latest.decision}</span></div>
+                            <div><strong>CPU:</strong> ${latest.input_data?.cpu?.usage_percent?.toFixed(1)}%</div>
+                            <div><strong>Memory:</strong> <span class="${latest.input_data?.memory?.MemUsedPercent > 80 ? 'text-red-400' : 'text-green-400'}">${latest.input_data?.memory?.MemUsedPercent?.toFixed(1)}%</span></div>
+                            <div><strong>Query:</strong> ${latest.query}</div>
+                            <div><strong>Response:</strong></div>
+                            <div class="bg-gray-700 p-2 rounded text-sm overflow-auto max-h-48">${latest.response}</div>
+                        </div>
+                    `;
+                    
+                    // Show recent list
+                    const recentHtml = data.interactions.slice(-5).reverse().map(item => {
+                        const severity = item.input_data?.memory?.MemUsedPercent > 80 ? 'critical' : 
+                                       item.input_data?.memory?.MemUsedPercent > 60 ? 'warning' : 'info';
+                        const severityColors = {
+                            'critical': 'bg-red-900 border-red-700',
+                            'warning': 'bg-yellow-900 border-yellow-700',
+                            'info': 'bg-blue-900 border-blue-700'
+                        };
+                        
+                        return `
+                            <div class="${severityColors[severity]} border rounded p-3 mb-2">
+                                <div class="flex justify-between items-start mb-2">
+                                    <div>
+                                        <span class="text-xs font-semibold uppercase tracking-wider mr-2">${severity}</span>
+                                        <span class="text-xs text-gray-400">${new Date(item.timestamp).toLocaleTimeString()}</span>
+                                    </div>
+                                    <span class="text-xs px-2 py-1 bg-gray-800 rounded">${item.decision}</span>
+                                </div>
+                                <div class="text-sm">
+                                    <div>CPU: ${item.input_data?.cpu?.usage_percent?.toFixed(1)}% | Memory: ${item.input_data?.memory?.MemUsedPercent?.toFixed(1)}%</div>
+                                    <div class="mt-1 text-xs text-gray-300">Query: ${item.query}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    
+                    document.getElementById('ai-list').innerHTML = recentHtml || '<p>No interactions</p>';
+                }
+            } catch (error) {
+                console.error('Error fetching AI data:', error);
+                document.getElementById('ai-latest').innerHTML = `<p class="text-red-400">Error: ${error.message}</p>`;
+            }
+        }
+        
+        // Initial fetch
+        fetchAIData();
+        
+        // Refresh every 5 seconds
+        setInterval(fetchAIData, 5000);
+    </script>
+</body>
+</html>

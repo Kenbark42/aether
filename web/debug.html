@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 p-4">
+    <h1 class="text-2xl mb-4">Debug Dashboard</h1>
+    
+    <div class="grid grid-cols-4 gap-4 mb-4">
+        <div class="bg-gray-800 p-4 rounded">
+            <div class="text-sm text-gray-400 mb-2">CPU</div>
+            <div class="text-2xl font-bold" id="cpu">--</div>
+        </div>
+        <div class="bg-gray-800 p-4 rounded">
+            <div class="text-sm text-gray-400 mb-2">Memory</div>
+            <div class="text-2xl font-bold" id="memory">--</div>
+        </div>
+        <div class="bg-gray-800 p-4 rounded">
+            <div class="text-sm text-gray-400 mb-2">Network Interfaces</div>
+            <div class="text-2xl font-bold" id="network">--</div>
+        </div>
+        <div class="bg-gray-800 p-4 rounded">
+            <div class="text-sm text-gray-400 mb-2">Disk Devices</div>
+            <div class="text-2xl font-bold" id="disk">--</div>
+        </div>
+    </div>
+    
+    <div class="bg-gray-800 p-4 rounded">
+        <h2 class="text-lg mb-2">Console Output</h2>
+        <pre id="console" class="text-xs text-green-400 font-mono"></pre>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://127.0.0.1:9090/api/v1';
+        const consoleEl = document.getElementById('console');
+        
+        function log(msg) {
+            consoleEl.textContent += msg + '\n';
+            console.log(msg);
+        }
+        
+        async function fetchData() {
+            try {
+                log('Fetching data...');
+                
+                // Fetch both endpoints
+                const [statusResponse, systemResponse] = await Promise.all([
+                    fetch(`${API_BASE}/status`),
+                    fetch(`${API_BASE}/system`)
+                ]);
+                
+                log(`Status: ${statusResponse.status}, System: ${systemResponse.status}`);
+                
+                if (!statusResponse.ok || !systemResponse.ok) {
+                    throw new Error('Failed to fetch');
+                }
+                
+                const statusData = await statusResponse.json();
+                const systemData = await systemResponse.json();
+                
+                log('Data received successfully');
+                log(`System keys: ${Object.keys(systemData).join(', ')}`);
+                
+                // Update UI
+                if (systemData.cpu && systemData.cpu.usage_percent !== undefined) {
+                    document.getElementById('cpu').textContent = systemData.cpu.usage_percent.toFixed(1) + '%';
+                    log(`CPU: ${systemData.cpu.usage_percent.toFixed(1)}%`);
+                } else {
+                    log('CPU data missing or invalid');
+                }
+                
+                if (systemData.memory && systemData.memory.MemUsedPercent !== undefined) {
+                    document.getElementById('memory').textContent = systemData.memory.MemUsedPercent.toFixed(1) + '%';
+                    log(`Memory: ${systemData.memory.MemUsedPercent.toFixed(1)}%`);
+                } else {
+                    log('Memory percentage missing');
+                    log(`Memory keys: ${Object.keys(systemData.memory || {}).slice(0, 5).join(', ')}`);
+                }
+                
+                if (systemData.network && systemData.network.interfaces) {
+                    document.getElementById('network').textContent = systemData.network.interfaces.length;
+                    log(`Network interfaces: ${systemData.network.interfaces.length}`);
+                } else {
+                    log('Network data missing');
+                }
+                
+                if (systemData.disk && systemData.disk.devices) {
+                    document.getElementById('disk').textContent = systemData.disk.devices.length;
+                    log(`Disk devices: ${systemData.disk.devices.length}`);
+                } else {
+                    log('Disk data missing');
+                }
+                
+            } catch (error) {
+                log(`Error: ${error.message}`);
+                console.error(error);
+            }
+        }
+        
+        // Initial fetch
+        fetchData();
+        
+        // Refresh every 5 seconds
+        setInterval(fetchData, 5000);
+    </script>
+</body>
+</html>

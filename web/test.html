@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test</title>
+</head>
+<body>
+    <h1>API Connection Test</h1>
+    <div id="status">Testing...</div>
+    <pre id="output"></pre>
+    
+    <script>
+        async function testAPI() {
+            const output = document.getElementById('output');
+            const status = document.getElementById('status');
+            
+            try {
+                console.log('Testing API endpoints...');
+                
+                // Test status endpoint
+                const statusResponse = await fetch('http://127.0.0.1:9090/api/v1/status');
+                console.log('Status response:', statusResponse.ok);
+                
+                // Test system endpoint  
+                const systemResponse = await fetch('http://127.0.0.1:9090/api/v1/system');
+                console.log('System response:', systemResponse.ok);
+                
+                if (statusResponse.ok && systemResponse.ok) {
+                    const statusData = await statusResponse.json();
+                    const systemData = await systemResponse.json();
+                    
+                    status.textContent = 'API Connected!';
+                    status.style.color = 'green';
+                    
+                    output.textContent = JSON.stringify({
+                        status: statusData,
+                        system: systemData
+                    }, null, 2);
+                    
+                    console.log('Status data:', statusData);
+                    console.log('System data:', systemData);
+                } else {
+                    status.textContent = 'API Error: ' + statusResponse.status + ', ' + systemResponse.status;
+                    status.style.color = 'red';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                status.textContent = 'Connection Error: ' + error.message;
+                status.style.color = 'red';
+                output.textContent = error.stack;
+            }
+        }
+        
+        testAPI();
+    </script>
+</body>
+</html>

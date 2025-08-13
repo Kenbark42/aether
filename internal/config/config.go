@@ -30,12 +30,14 @@ type DaemonConfig struct {
 
 // AIConfig contains AI/ML settings
 type AIConfig struct {
-	ModelPath       string `yaml:"model_path"`
-	InferenceThreads int    `yaml:"inference_threads"`
-	ContextSize     int    `yaml:"context_size"`
+	ModelPath       string  `yaml:"model_path"`
+	InferenceThreads int     `yaml:"inference_threads"`
+	ContextSize     int     `yaml:"context_size"`
 	Temperature     float32 `yaml:"temperature"`
-	MaxTokens       int    `yaml:"max_tokens"`
-	BatchSize       int    `yaml:"batch_size"`
+	MaxTokens       int     `yaml:"max_tokens"`
+	BatchSize       int     `yaml:"batch_size"`
+	OllamaEndpoint  string  `yaml:"ollama_endpoint"`
+	Model           string  `yaml:"model"`
 }
 
 // PolicyConfig contains policy engine settings
@@ -82,6 +84,8 @@ func DefaultConfig() *Config {
 			Temperature:      0.7,
 			MaxTokens:        256,
 			BatchSize:        1,
+			OllamaEndpoint:   "https://api.darkfoo.com:8001",
+			Model:            "gpt-oss-20b",
 		},
 		Policy: PolicyConfig{
 			EnableSchedulerHints: true,

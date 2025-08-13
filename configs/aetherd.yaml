@@ -9,12 +9,16 @@ daemon:
   sample_interval: 1s
 
 ai:
+  # Local model path (unused when using Ollama)
   model_path: /opt/aether/models/llama-7b.gguf
   inference_threads: 4
   context_size: 4096
   temperature: 0.7
   max_tokens: 256
   batch_size: 1
+  # TGI API settings
+  ollama_endpoint: https://api.darkfoo.com:8001
+  model: gpt-oss:20b  # Fixed model name for TGI bridge
 
 policy:
   enable_scheduler_hints: true
